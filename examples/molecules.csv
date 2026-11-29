@@ -1,0 +1,11 @@
+name,smiles
+indole,c1ccc2[nH]ccc2c1
+anisole,COc1ccccc1
+nitrobenzene,O=[N+]([O-])c1ccccc1
+acrolein,C=CC=O
+cyclohexenone,O=C1CCCC=C1
+pyridine,c1ccncc1
+creosol_G_unit,COc1cc(C)ccc1O
+furfural,O=Cc1ccco1
+vanillin,COc1cc(C=O)ccc1O
+syringol,COc1cccc(OC)c1O

@@ -1,0 +1,31 @@
+{"name": "toluene", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.7714285714285715, "same_top": true, "seconds": 59.1}
+{"name": "anisole", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.942857142857143, "same_top": true, "seconds": 94.7}
+{"name": "phenol", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 1.0, "same_top": true, "seconds": 62.4}
+{"name": "aniline", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.9710083124552246, "same_top": true, "seconds": 135.2}
+{"name": "acetanilide", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.942857142857143, "same_top": true, "seconds": 223.5}
+{"name": "fluorobenzene", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.7142857142857143, "same_top": true, "seconds": 47.9}
+{"name": "chlorobenzene", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.8857142857142858, "same_top": true, "seconds": 67.2}
+{"name": "guaiacol", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.942857142857143, "same_top": true, "seconds": 169.6}
+{"name": "m-xylene", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.48571428571428577, "same_top": true, "seconds": 95.7}
+{"name": "nitrobenzene", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": false, "spearman": -0.3714285714285715, "same_top": false, "seconds": 171.5}
+{"name": "benzaldehyde", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": false, "spearman": 0.3714285714285715, "same_top": false, "seconds": 121.3}
+{"name": "methyl benzoate", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.7142857142857143, "same_top": true, "seconds": 250.9}
+{"name": "benzonitrile", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": false, "dft_hit": false, "spearman": 0.942857142857143, "same_top": true, "seconds": 62.0}
+{"name": "naphthalene", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.8728715609439696, "same_top": true, "seconds": 101.6}
+{"name": "pyrrole", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.7999999999999999, "same_top": true, "seconds": 23.4}
+{"name": "N-methylpyrrole", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.7999999999999999, "same_top": true, "seconds": 44.0}
+{"name": "furan", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.6000000000000001, "same_top": true, "seconds": 19.1}
+{"name": "thiophene", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.7999999999999999, "same_top": true, "seconds": 21.4}
+{"name": "indole", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.7142857142857143, "same_top": true, "seconds": 109.3}
+{"name": "benzofuran", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.942857142857143, "same_top": true, "seconds": 100.5}
+{"name": "pyridine (EAS)", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": false, "spearman": -0.6, "same_top": false, "seconds": 34.9}
+{"name": "quinoline (EAS)", "reaction": "EAS", "descriptor": "f_minus", "xtb_hit": true, "dft_hit": true, "spearman": 0.39285714285714296, "same_top": true, "seconds": 134.5}
+{"name": "acrolein", "reaction": "Michael", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": 1.0, "same_top": true, "seconds": 14.8}
+{"name": "methyl vinyl ketone", "reaction": "Michael", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": 1.0, "same_top": true, "seconds": 30.9}
+{"name": "cyclohexenone", "reaction": "Michael", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": 1.0, "same_top": true, "seconds": 71.7}
+{"name": "methyl acrylate", "reaction": "Michael", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": 1.0, "same_top": true, "seconds": 50.1}
+{"name": "acrylonitrile", "reaction": "Michael", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": 1.0, "same_top": true, "seconds": 12.0}
+{"name": "beta-nitrostyrene", "reaction": "Michael", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": NaN, "same_top": true, "seconds": 195.2}
+{"name": "p-benzoquinone", "reaction": "Michael", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": 0.9710083124552246, "same_top": true, "seconds": 73.6}
+{"name": "pyridine (SNAr/Chichibabin)", "reaction": "SNAr", "descriptor": "f_plus", "xtb_hit": true, "dft_hit": true, "spearman": 0.9999999999999999, "same_top": true, "seconds": 36.1}
+{"name": "1-chloro-2-4-dinitrobenzene", "reaction": "SNAr", "descriptor": "f_plus", "xtb_hit": false, "dft_hit": false, "spearman": 0.942857142857143, "same_top": true, "seconds": 286.1}

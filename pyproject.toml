@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fukuimap"
+version = "0.2.0"
+description = "Reactivity site maps (condensed Fukui functions, dual descriptor, conceptual-DFT indices) from SMILES or XYZ using GFN-xTB"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Dhirendra Mishra" }]
+keywords = ["computational chemistry", "fukui function", "conceptual dft", "xtb", "regioselectivity", "reactivity"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Intended Audience :: Science/Research",
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "rdkit>=2023.9",
+]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.40", "py3Dmol>=2.0"]
+dft = ["pyscf>=2.4", "scipy>=1.10"]
+dev = ["pytest>=7", "ruff>=0.4", "py3Dmol>=2.0", "pyscf>=2.4", "scipy>=1.10"]
+
+[project.scripts]
+fukuimap = "fukuimap.cli:entry"
+
+[project.urls]
+Homepage = "https://github.com/dhirendra-123/fukuimap"
+Issues = "https://github.com/dhirendra-123/fukuimap/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+fukuimap = ["_static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["xtb: needs the xtb executable (skipped automatically if missing)"]
+
+[tool.ruff]
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/fukuimap/report.py" = ["E501"]   # embedded HTML/JS template

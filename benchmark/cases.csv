@@ -1,0 +1,32 @@
+name,reaction,descriptor,smiles,note
+toluene,EAS,f_minus,C[c:2]1[cH:1][cH:2][cH:1][cH:2][cH:1]1,ortho/para director
+anisole,EAS,f_minus,CO[c:2]1[cH:1][cH:2][cH:1][cH:2][cH:1]1,ortho/para director
+phenol,EAS,f_minus,O[c:2]1[cH:1][cH:2][cH:1][cH:2][cH:1]1,ortho/para director
+aniline,EAS,f_minus,N[c:2]1[cH:1][cH:2][cH:1][cH:2][cH:1]1,ortho/para director
+acetanilide,EAS,f_minus,CC(=O)N[c:2]1[cH:1][cH:2][cH:1][cH:2][cH:1]1,ortho/para director
+fluorobenzene,EAS,f_minus,F[c:2]1[cH:1][cH:2][cH:1][cH:2][cH:1]1,o/p (para major)
+chlorobenzene,EAS,f_minus,Cl[c:2]1[cH:1][cH:2][cH:1][cH:2][cH:1]1,o/p (para major)
+guaiacol,EAS,f_minus,CO[c:2]1[cH:2][cH:1][cH:2][cH:2][c:2]1O,para to OH (bromination/nitration)
+m-xylene,EAS,f_minus,C[c:2]1[cH:2][c:2](C)[cH:1][cH:2][cH:1]1,C4/C6 (C2 also activated but hindered)
+nitrobenzene,EAS,f_minus,O=[N+]([O-])[c:2]1[cH:2][cH:1][cH:2][cH:1][cH:2]1,meta director
+benzaldehyde,EAS,f_minus,O=C[c:2]1[cH:2][cH:1][cH:2][cH:1][cH:2]1,meta director
+methyl benzoate,EAS,f_minus,COC(=O)[c:2]1[cH:2][cH:1][cH:2][cH:1][cH:2]1,meta director
+benzonitrile,EAS,f_minus,N#C[c:2]1[cH:2][cH:1][cH:2][cH:1][cH:2]1,meta director
+naphthalene,EAS,f_minus,[cH:1]1[cH:2][cH:2][cH:1]c2[cH:1][cH:2][cH:2][cH:1]c12,alpha position
+pyrrole,EAS,f_minus,[nH]1[cH:1][cH:2][cH:2][cH:1]1,C2
+N-methylpyrrole,EAS,f_minus,Cn1[cH:1][cH:2][cH:2][cH:1]1,C2
+furan,EAS,f_minus,o1[cH:1][cH:2][cH:2][cH:1]1,C2
+thiophene,EAS,f_minus,s1[cH:1][cH:2][cH:2][cH:1]1,C2
+indole,EAS,f_minus,[cH:2]1[cH:2][cH:2][cH:2]c2[nH][cH:2][cH:1]c12,C3
+benzofuran,EAS,f_minus,[cH:2]1[cH:2][cH:2][cH:2]c2o[cH:1][cH:2]c12,C2
+pyridine (EAS),EAS,f_minus,[cH:2]1[cH:1][cH:2]n[cH:2][cH:1]1,C3 (harsh conditions)
+quinoline (EAS),EAS,f_minus,n1[cH:2][cH:2][cH:2]c2[cH:1][cH:2][cH:2][cH:1]c12,C5/C8 (benzo ring)
+acrolein,Michael,f_plus,[CH2:1]=[CH:2][CH:2]=O,beta carbon (1-4 addition of soft Nu)
+methyl vinyl ketone,Michael,f_plus,[CH2:1]=[CH:2][C:2](C)=O,beta carbon
+cyclohexenone,Michael,f_plus,O=[C:2]1CCC[CH:1]=[CH:2]1,beta carbon
+methyl acrylate,Michael,f_plus,[CH2:1]=[CH:2][C:2](=O)OC,beta carbon
+acrylonitrile,Michael,f_plus,[CH2:1]=[CH:2][C:2]#N,beta carbon
+beta-nitrostyrene,Michael,f_plus,[O-][N+](=O)/[CH:2]=[CH:1]/c1ccccc1,carbon beta to NO2
+p-benzoquinone,Michael,f_plus,O=[C:2]1[CH:1]=[CH:1][C:2](=O)[CH:1]=[CH:1]1,ring CH (conjugate addition)
+pyridine (SNAr/Chichibabin),SNAr,f_plus,[cH:1]1[cH:2][cH:1]n[cH:1][cH:2]1,C2/C4
+1-chloro-2-4-dinitrobenzene,SNAr,f_plus,Cl[c:1]1[cH:2][cH:2][c:2]([N+](=O)[O-])[cH:2][c:2]1[N+](=O)[O-],ipso carbon (C–Cl)

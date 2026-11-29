@@ -1,0 +1,42 @@
+cff-version: 1.2.0
+message: "If you use FukuiMap, please cite it as below, together with xtb and RDKit."
+title: "FukuiMap: open, validated reactivity maps from GFN-xTB, DFT and ORCA"
+version: 0.2.0
+date-released: 2026-11-22
+license: MIT
+repository-code: "https://github.com/dhirendra-123/fukuimap"
+authors:
+  - family-names: "Mishra"
+    given-names: "Dhirendra"
+keywords:
+  - computational chemistry
+  - conceptual DFT
+  - Fukui function
+  - regioselectivity
+  - xtb
+references:
+  - type: article
+    title: "Extended tight-binding quantum chemistry methods"
+    authors:
+      - family-names: Bannwarth
+        given-names: Christoph
+      - family-names: Caldeweyher
+        given-names: Eike
+      - family-names: Ehlert
+        given-names: Sebastian
+      - family-names: Hansen
+        given-names: Andreas
+      - family-names: Pracht
+        given-names: Philipp
+      - family-names: Seibert
+        given-names: Jakob
+      - family-names: Spicher
+        given-names: Sebastian
+      - family-names: Grimme
+        given-names: Stefan
+    journal: "WIREs Computational Molecular Science"
+    volume: 11
+    issue: 2
+    start: e1493
+    year: 2021
+    doi: "10.1002/wcms.1493"
