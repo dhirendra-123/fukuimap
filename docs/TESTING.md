@@ -26,6 +26,7 @@ pytest -v
 | `test_geometry.py` | SMILES/XYZ parsing, atom numbering kept in file order |
 | `test_xtb_integration.py` | **our indices equal xtb's own `--vfukui` output; our IP/EA/ω equal `xtb --vomega`**; textbook sites (indole C3, acrolein β-C, nitrobenzene meta); radicals; anions |
 | `test_orca.py` | parses **real ORCA 5.0 and 6.0 outputs**; charges sum to the total charge; ORCA 5 and 6 agree; non-vertical geometries are rejected; inputs have the right charges and multiplicities |
+| `test_gaussian_qchem.py` | parses **real Gaussian 16 and Q-Chem 5.4 outputs**; reoriented geometries pass the vertical check after superposition; the same molecule gives the same f⁻ from ORCA, Gaussian and Q-Chem; programs cannot be mixed; input writers |
 | `test_dft_pyscf.py` | **our Hirshfeld Fukui indices reproduce ORCA's to < 0.005 e per atom** for the same molecule, geometry, functional and basis |
 | `test_report_batch_ensemble.py` | report is self-contained and valid; NaN-safe; script injection escaped; Boltzmann weights sum to 1; batch mode; CLI |
 
@@ -54,6 +55,9 @@ candidate at random. Look at `benchmark/cases.csv` and add your own cases the sa
 ---
 
 ## Level 2: check FukuiMap against your own ORCA calculation (1 afternoon)
+
+Using Gaussian or Q-Chem instead? Replace `orca-inputs` / `orca` below with `gaussian-inputs` /
+`gaussian` or `qchem-inputs` / `qchem`; everything else is the same.
 
 This is the most convincing test, because it uses your own software, level of theory and molecules.
 

@@ -1,6 +1,6 @@
 # FukuiMap ⚗️
 
-**Open, validated reactivity maps: from a SMILES in seconds, or from your own ORCA calculations.**
+**Open, validated reactivity maps: from a SMILES in seconds, or from your own ORCA, Gaussian or Q-Chem calculations.**
 
 FukuiMap computes condensed Fukui functions (f⁺, f⁻, f⁰), the dual descriptor, Parr functions and
 global conceptual-DFT indices, and shows them in an interactive 3D/2D report. There are three
@@ -10,7 +10,7 @@ engines behind one interface:
 |---|---|---|---|
 | **GFN-xTB** | `fukuimap "SMILES"` | ~1 s / molecule | screening, batch, conformer ensembles |
 | **DFT (PySCF)** | `fukuimap dft "SMILES"` | 15 s – few min | Hirshfeld charges and real-space isosurfaces, no licence |
-| **Your ORCA runs** | `fukuimap orca-inputs` → cluster → `fukuimap orca *.out` | your queue | publication-level numbers at your level of theory |
+| **Your DFT runs** | `fukuimap orca-inputs` → cluster → `fukuimap orca *.out` (also `gaussian`, `qchem`) | your queue | publication-level numbers at your level of theory |
 
 [![tests](https://github.com/dhirendra-123/fukuimap/actions/workflows/tests.yml/badge.svg)](https://github.com/dhirendra-123/fukuimap/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
@@ -35,7 +35,10 @@ is built around three commitments:
 1. **ORCA end to end.** It writes the three inputs (plus an optional optimisation and a SLURM
    template) and reads the outputs back in any order, gzipped or not. It refuses non-vertical
    geometries and flags spin contamination. Hirshfeld, Mulliken, Löwdin and CHELPG charges are
-   all supported, and atom labels follow your ORCA numbering.
+   all supported, and atom labels follow your ORCA numbering. Gaussian (09/16) and Q-Chem (5/6)
+   work the same way (`fukuimap gaussian-inputs` / `gaussian`, `qchem-inputs` / `qchem`), with
+   Hirshfeld, CM5, Mulliken, CHELPG and Merz-Kollman charges; their reoriented geometries are
+   superimposed before the vertical check.
 2. **Validated in public.** Every default is backed by a benchmark you can rerun, including a
    head-to-head on RegioSQM20's own 525-compound dataset that FukuiMap does not win (details
    below).
@@ -50,7 +53,7 @@ is built around three commitments:
 | Licence / cost | MIT, free | free for academic use | GPL-3, free | MIT, free | commercial (credits) | MIT, free | commercial |
 | Interface | web app, CLI, Python, HTML report | interactive menus, command-line mode | Python library | Python library | web platform, API | web server, CLI | desktop GUI |
 | Descriptors | f⁺ f⁻ f⁰, Δf, Parr, μ η ω | full conceptual-DFT suite, real space | Fukui, Δf, CDFT globals | Fukui, CDFT globals | Fukui indices, ω | EAS sites only | Fukui, Δf |
-| Engines | GFN-xTB, PySCF DFT, ORCA outputs | wavefunctions from most QM codes, incl. ORCA | wavefunction files | GFN-xTB | GFN1/GFN2-xTB Fukui | GFN2-xTB proton affinities | ADF DFT |
+| Engines | GFN-xTB, PySCF DFT, ORCA / Gaussian / Q-Chem outputs | wavefunctions from most QM codes, incl. ORCA | wavefunction files | GFN-xTB | GFN1/GFN2-xTB Fukui | GFN2-xTB proton affinities | ADF DFT |
 | Self-hostable | yes (Docker) | n/a | n/a | n/a | no | yes | n/a |
 | Reproducible benchmark in repo | yes | – | – | – | – | yes | – |
 
@@ -85,6 +88,9 @@ fukuimap dft "O=C1CCCC=C1" --basis def2-svp --html enone.html --cubes-dir cubes/
 fukuimap orca-inputs "c1ccc2[nH]ccc2c1" -o job --optimize --solvent water --model SMD --nprocs 8
 bash job/run_fukui.sh                     # or sbatch examples/slurm_orca.sh
 fukuimap orca job/neutral.out job/anion.out job/cation.out --html job/report.html
+# Gaussian and Q-Chem: same pattern
+fukuimap gaussian-inputs "c1ccc2[nH]ccc2c1" -o g16job --solvent water   # then: fukuimap gaussian g16job/*.log
+fukuimap qchem-inputs --xyz my_geometry.xyz -o qcjob                    # then: fukuimap qchem qcjob/*.out
 
 # 5. Batch
 fukuimap batch examples/molecules.csv -o results.csv --sites sites.csv
@@ -104,7 +110,7 @@ Python:
 
 ```python
 import fukuimap as fm
-res = fm.analyze("COc1cc(C)ccc1[O-]", solvent="water")        # or fm.from_orca_outputs(...)
+res = fm.analyze("COc1cc(C)ccc1[O-]", solvent="water")        # or fm.from_outputs(*files): ORCA/Gaussian/Q-Chem
 res.top("f_minus", 3)                                          # pandas DataFrame
 fm.save_report(res, "report.html")
 ```
@@ -122,6 +128,7 @@ this page; each is a single HTML file that works offline once downloaded.
 | … when both methods pick the same site (72% of cases) | correct **93.4%** | same |
 | Vertical IPs vs experiment (10 molecules) | GFN2 MAE **0.31 eV** (GFN1: 1.21 eV) | `python benchmark/run_ip_validation.py` |
 | FukuiMap's PySCF Hirshfeld vs ORCA's Hirshfeld (same level) | f⁻ within **0.0035 e** per atom, same top sites | `pytest tests/test_dft_pyscf.py` |
+| Same molecule and level read from ORCA, Gaussian and Q-Chem outputs | f⁻ agrees within **0.0004 e** (Mulliken, ORCA vs Gaussian) and **0.0036 e** (Hirshfeld, ORCA vs Q-Chem) | `pytest tests/test_gaussian_qchem.py` |
 | DFT (B3LYP/def2-SVP Hirshfeld) on the 31 textbook cases | **26/31** top-1 (xTB default: 29/31); xTB vs DFT site ranking Spearman ρ **0.91**, same top site 28/31 | `python benchmark/run_dft_validation.py` |
 
 **Honest reading.** For electrophilic aromatic substitution, RegioSQM20's σ-complex approach is
@@ -177,7 +184,7 @@ app_port: 7860
 - [x] Free DFT engine with real-space isosurfaces (PySCF)
 - [x] Conformer-ensemble Boltzmann averaging, batch mode
 - [x] Head-to-head benchmark against RegioSQM20
-- [ ] Gaussian and Q-Chem output parsers
+- [x] Gaussian and Q-Chem output parsers and input writers
 - [ ] CREST conformer ensembles; ensemble averaging for the DFT engines
 - [ ] Fukui-weighted electrostatics (charge + frontier control) to recover meta-director cases
 - [ ] PyPI release (`pip install fukuimap`)
@@ -190,11 +197,12 @@ Fukui functions (Yang & Mortier, *JACS* 1986, 108, 5708), the dual descriptor (M
 *JPCA* 2005, 109, 205), Parr functions (Domingo *et al.*, *RSC Adv.* 2013, 3, 1486) and the
 electrophilicity index (Parr *et al.*, *JACS* 1999, 121, 1922).
 
-**Data and code used:** RDKit; 3Dmol.js (BSD-3, vendored); ORCA test outputs from the cclib test
-suite (BSD-3, `tests/data/orca/`); the RegioSQM20 benchmark set from
+**Data and code used:** RDKit; 3Dmol.js (BSD-3, vendored); ORCA, Gaussian and Q-Chem test outputs from the
+cclib test suite (BSD-3, `tests/data/`); the RegioSQM20 benchmark set from
 [jensengroup/SI_RegioSQM20](https://github.com/jensengroup/SI_RegioSQM20) (MIT,
 `benchmark/regiosqm/`).
 
 ## License
 
-MIT. xtb (LGPL-3.0) and ORCA (separate licence) are called as external programs, not bundled.
+MIT. xtb (LGPL-3.0) is called as an external program and not bundled. FukuiMap only reads ORCA,
+Gaussian and Q-Chem outputs; those programs have their own licences.

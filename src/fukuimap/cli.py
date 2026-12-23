@@ -5,6 +5,8 @@
     fukuimap dft "SMILES" --basis def2-svp     DFT (PySCF) with Hirshfeld charges + cube files
     fukuimap orca-inputs "SMILES" -o job/      write ORCA inputs + run script for your cluster
     fukuimap orca neutral.out anion.out cation.out    DFT-level map from ORCA outputs
+    fukuimap gaussian-inputs / qchem-inputs    same for Gaussian and Q-Chem
+    fukuimap gaussian *.log  |  fukuimap qchem *.out  DFT-level map from Gaussian / Q-Chem outputs
     fukuimap batch molecules.csv -o results.csv       many molecules, one summary table
 
 Every analysis command accepts --html report.html (interactive), --csv, --json, --svg.
@@ -22,7 +24,9 @@ from . import __version__
 from .results import KIND_INFO, FukuiResult
 from .xtb import ALPB_SOLVENTS, XTBError, XTBNotFoundError
 
-SUBCOMMANDS = ("xtb", "dft", "orca-inputs", "orca", "batch")
+SUBCOMMANDS = ("xtb", "dft", "orca-inputs", "orca", "gaussian-inputs", "gaussian",
+               "qchem-inputs", "qchem", "batch")
+_LABEL = {"orca": "ORCA", "gaussian": "Gaussian", "qchem": "Q-Chem"}
 
 
 def _add_outputs(p: argparse.ArgumentParser) -> None:
@@ -83,13 +87,42 @@ def build_parser(sub: str) -> argparse.ArgumentParser:
         p.add_argument("--nprocs", type=int, default=4)
         p.add_argument("--maxcore", type=int, default=2000)
         p.add_argument("--no-chelpg", action="store_true", help="do not request CHELPG charges")
-    elif sub == "orca":
-        p = argparse.ArgumentParser(prog="fukuimap orca",
-                                    description="DFT-level reactivity map from ORCA outputs (any order).")
-        p.add_argument("outputs", nargs="+", type=Path, help="ORCA .out files: parent + one or two ions")
-        p.add_argument("--scheme", choices=("hirshfeld", "mulliken", "loewdin", "chelpg"), default="hirshfeld")
-        p.add_argument("--tolerance", type=float, default=1e-3, help="max geometry deviation (Å)")
+    elif sub in ("orca", "gaussian", "qchem"):
+        label = _LABEL[sub]
+        p = argparse.ArgumentParser(prog=f"fukuimap {sub}",
+                                    description=f"DFT-level reactivity map from {label} outputs (any order).")
+        p.add_argument("outputs", nargs="+", type=Path, help=f"{label} output files: parent + one or two ions")
+        p.add_argument("--scheme", choices=("hirshfeld", "cm5", "mulliken", "loewdin", "chelpg", "mk"),
+                       default="hirshfeld", help="charge scheme (default hirshfeld)")
+        p.add_argument("--tolerance", type=float, default=1e-3,
+                       help="max geometry deviation after superposition (Å)")
         _add_outputs(p)
+    elif sub == "gaussian-inputs":
+        p = argparse.ArgumentParser(prog="fukuimap gaussian-inputs",
+                                    description="Write Gaussian inputs (N, N+1, N-1 single points) and a run script.")
+        _add_molecule(p)
+        p.add_argument("-o", "--outdir", type=Path, required=True)
+        p.add_argument("--multiplicity", type=int, default=1)
+        p.add_argument("--method", default="B3LYP/def2TZVP EmpiricalDispersion=GD3BJ",
+                       help="functional/basis part of the route")
+        p.add_argument("--optimize", action="store_true", help="also write a neutral optimisation (opt.gjf)")
+        p.add_argument("--opt-method", default="B3LYP/def2SVP EmpiricalDispersion=GD3BJ")
+        p.add_argument("--solvent", help="solvent name for scrf")
+        p.add_argument("--model", choices=("SMD", "CPCM", "PCM"), default="SMD")
+        p.add_argument("--nprocs", type=int, default=4)
+        p.add_argument("--mem", default="8GB")
+    elif sub == "qchem-inputs":
+        p = argparse.ArgumentParser(prog="fukuimap qchem-inputs",
+                                    description="Write Q-Chem inputs (N, N+1, N-1 single points) and a run script.")
+        _add_molecule(p)
+        p.add_argument("-o", "--outdir", type=Path, required=True)
+        p.add_argument("--multiplicity", type=int, default=1)
+        p.add_argument("--method", default="b3lyp")
+        p.add_argument("--basis", default="def2-tzvp")
+        p.add_argument("--dispersion", default="d3_bj", help="DFT_D value, or 'none'")
+        p.add_argument("--solvent", help="solvent name")
+        p.add_argument("--model", choices=("SMD", "PCM"), default="SMD")
+        p.add_argument("--nprocs", type=int, default=4)
     elif sub == "batch":
         p = argparse.ArgumentParser(prog="fukuimap batch",
                                     description="Many molecules (CSV with a 'smiles' column, or .smi) -> one table.")
@@ -216,11 +249,29 @@ def main(argv: list[str] | None = None) -> int:
                 solvation_model=args.model, nprocs=args.nprocs, maxcore=args.maxcore, chelpg=not args.no_chelpg)
             print("wrote:\n  " + "\n  ".join(str(f) for f in files))
             print(f"\nnext: copy {args.outdir}/ to your cluster and run  bash run_fukui.sh")
-        elif sub == "orca":
-            from .orca import from_orca_outputs
-            res = from_orca_outputs(*args.outputs, scheme=args.scheme, condense_h=not args.no_condense_h,
-                                    geometry_tolerance=args.tolerance)
+        elif sub in ("orca", "gaussian", "qchem"):
+            from .qmoutputs import from_outputs
+            res = from_outputs(*args.outputs, scheme=args.scheme, program=sub,
+                               condense_h=not args.no_condense_h, geometry_tolerance=args.tolerance)
             _emit(res, args)
+        elif sub == "gaussian-inputs":
+            from .gaussian import write_gaussian_inputs
+            files = write_gaussian_inputs(
+                args.outdir, smiles=args.smiles, xyz=args.xyz.read_text() if args.xyz else None,
+                charge=args.charge, multiplicity=args.multiplicity, method=args.method,
+                opt_method=args.opt_method, optimize=args.optimize, solvent=args.solvent,
+                solvation_model=args.model, nprocs=args.nprocs, mem=args.mem)
+            print("wrote:\n  " + "\n  ".join(str(f) for f in files))
+            print(f"\nnext: copy {args.outdir}/ to your cluster and run  bash run_fukui.sh")
+        elif sub == "qchem-inputs":
+            from .qchem import write_qchem_inputs
+            files = write_qchem_inputs(
+                args.outdir, smiles=args.smiles, xyz=args.xyz.read_text() if args.xyz else None,
+                charge=args.charge, multiplicity=args.multiplicity, method=args.method, basis=args.basis,
+                dispersion=None if args.dispersion.lower() == "none" else args.dispersion,
+                solvent=args.solvent, solvation_model=args.model, nprocs=args.nprocs)
+            print("wrote:\n  " + "\n  ".join(str(f) for f in files))
+            print(f"\nnext: copy {args.outdir}/ to your cluster and run  bash run_fukui.sh")
         elif sub == "batch":
             return _run_batch(args)
     except (ValueError, RuntimeError, ImportError, XTBError, XTBNotFoundError, FileNotFoundError) as exc:

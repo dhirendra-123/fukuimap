@@ -53,26 +53,27 @@ def run_dft(smiles, xyz, charge, basis, solvent, condense_h):
                        condense_h=condense_h, max_atoms=MAX_ATOMS_DFT)
 
 
-def run_orca(files, scheme, condense_h):
+def run_outputs(files, scheme, condense_h):
     with tempfile.TemporaryDirectory() as tmp:
         paths = []
         for f in files:
             p = Path(tmp) / Path(f.name).name
             p.write_bytes(f.getvalue())
             paths.append(p)
-        return fm.from_orca_outputs(*paths, scheme=scheme, condense_h=condense_h)
+        return fm.from_outputs(*paths, scheme=scheme, condense_h=condense_h)  # ORCA, Gaussian or Q-Chem
 
 
 # ---------------------------------------------------------------- sidebar
 with st.sidebar:
     st.header("FukuiMap")
-    engine = st.radio("Engine", ["Fast (GFN-xTB)", "DFT (PySCF)", "My ORCA outputs"],
+    engine = st.radio("Engine", ["Fast (GFN-xTB)", "DFT (PySCF)", "My DFT outputs"],
                       help="xTB: seconds, benchmarked. DFT: B3LYP + Hirshfeld, gives isosurfaces "
-                           "(small molecules). ORCA: upload your own N, N+1, N−1 outputs.")
+                           "(small molecules). Your outputs: upload N, N+1, N−1 single points from ORCA, "
+                           "Gaussian or Q-Chem.")
     smiles = xyz = None
     charge = None
     orca_files = []
-    if engine != "My ORCA outputs":
+    if engine != "My DFT outputs":
         mode = st.radio("Input", ["SMILES", "XYZ geometry"], horizontal=True)
         if mode == "SMILES":
             example = st.selectbox("Examples", ["—"] + list(EXAMPLES))
@@ -83,10 +84,12 @@ with st.sidebar:
             xyz = up.read().decode() if up else (pasted.strip() or None)
             charge = int(st.number_input("Total charge", value=0, step=1))
     else:
-        orca_files = st.file_uploader("ORCA .out files (parent + one or two ions)", type=["out", "log", "gz"],
-                                      accept_multiple_files=True)
-        scheme = st.selectbox("Charge scheme", ["hirshfeld", "mulliken", "loewdin", "chelpg"])
-        st.caption("No outputs yet? Run `fukuimap orca-inputs \"SMILES\" -o job/` and submit job/ to ORCA.")
+        orca_files = st.file_uploader("ORCA, Gaussian or Q-Chem outputs (parent + one or two ions)",
+                                      type=["out", "log", "gz"], accept_multiple_files=True)
+        scheme = st.selectbox("Charge scheme", ["hirshfeld", "cm5", "mulliken", "loewdin", "chelpg", "mk"],
+                              help="CM5 and MK need Gaussian or Q-Chem; Löwdin needs ORCA.")
+        st.caption("No outputs yet? Run `fukuimap orca-inputs` (or gaussian-inputs, qchem-inputs) "
+                   "`\"SMILES\" -o job/` and submit job/ to your cluster.")
 
     if engine == "Fast (GFN-xTB)":
         solvent = st.selectbox("Implicit solvent (ALPB)", ["gas phase"] + list(ALPB_SOLVENTS))
@@ -116,7 +119,7 @@ if go:
             else:
                 if len(orca_files) < 2:
                     raise ValueError("Upload the parent output and at least one ion output.")
-                res = run_orca(orca_files, scheme, condense_h)
+                res = run_outputs(orca_files, scheme, condense_h)
         st.session_state.result = res
     except fm.XTBNotFoundError as exc:
         st.error(str(exc))
@@ -127,7 +130,8 @@ if "result" not in st.session_state:
     st.title("FukuiMap")
     st.markdown(
         "**Where will your molecule react?** Condensed Fukui functions, the dual descriptor and Parr "
-        "functions from GFN-xTB (seconds), DFT with Hirshfeld charges, or your own ORCA outputs, "
+        "functions from GFN-xTB (seconds), DFT with Hirshfeld charges, or your own ORCA, Gaussian or "
+        "Q-Chem outputs, "
         "explored in an interactive 3D/2D report.\n\n"
         "Pick an engine and a molecule in the sidebar, then press **Compute reactivity map**.")
     st.stop()
@@ -169,7 +173,8 @@ Global indices: $\mu = -(IP+EA)/2$, $\eta = IP-EA$, $\omega = \mu^2/2\eta$.
 
 **Engines.** xTB: GFN1 charges (CM5) on a GFN2 geometry, global indices from GFN2 energies.
 DFT: B3LYP/def2-SVP with Hirshfeld charges (PySCF), plus real-space $f^\pm(\mathbf r)$ isosurfaces.
-ORCA: your own outputs, any of Hirshfeld/Mulliken/Löwdin/CHELPG.
+Your outputs: ORCA (Hirshfeld/Mulliken/Löwdin/CHELPG), Gaussian or Q-Chem (Hirshfeld/CM5/Mulliken/
+CHELPG/MK). Same atoms in the same order, same geometry (checked after superposition).
 
 **Validation** (see the repository's `benchmark/` and `docs/TESTING.md`): 29/31 textbook cases;
 78.7% top-1 on RegioSQM20's 525-compound EAS set (RegioSQM20 itself: 85.5%);

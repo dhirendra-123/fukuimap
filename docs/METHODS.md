@@ -119,6 +119,33 @@ basis-set independent and rarely gives negative condensed values. Mulliken and L
 strongly on the basis set (avoid with diffuse functions). CHELPG fits the electrostatic
 potential and can be unstable for buried atoms.
 
+### 2.4 Gaussian and Q-Chem routes
+
+Same workflow and the same checks as ORCA, through one shared code path
+(`fukuimap.qmoutputs.from_outputs`; the program is detected from the file).
+
+* **Gaussian 09/16.** `fukuimap gaussian-inputs` writes `neutral.gjf`, `anion.gjf`, `cation.gjf`
+  (route `#p <method> pop=hirshfeld nosymm scf=tight`, ions with a `U` prefix, optional
+  `scrf=(smd,solvent=...)`), and with `--optimize` an `opt.gjf` whose checkpoint the single points
+  read (`%oldchk=opt.chk`, `geom=check`). `fukuimap gaussian *.log` reads Mulliken (always
+  printed), Hirshfeld and CM5 (`pop=hirshfeld`), CHELPG (`pop=chelpg`) and Merz-Kollman (`pop=mk`)
+  charges, Mulliken and Hirshfeld spin densities, ⟨S²⟩ before annihilation, the route, the
+  functional and basis. Geometry: the last `Input orientation` block (atom order as in your
+  input), else `Standard orientation`.
+* **Q-Chem 5/6.** `fukuimap qchem-inputs` writes three inputs with `HIRSHFELD`, `CHELPG`,
+  `SYM_IGNORE` and `UNRESTRICTED` (ions) in `$rem`, optional SMD or PCM solvent. Give your own
+  geometry with `--xyz`; `$molecule read` is not supported. `fukuimap qchem *.out` reads
+  Mulliken, Hirshfeld, CM5, CHELPG and Merz-Kollman tables, ⟨S²⟩, method and basis.
+* **Reoriented geometries.** Both programs may rotate the molecule differently in each job, so the
+  vertical check superimposes the structures (Kabsch) before comparing: the largest atomic
+  displacement must be below 0.001 Å. Atoms must be in the same order in all three files.
+* **Damaged tables.** If a charge table appears more than once, the last one that sums to the
+  total charge and has no atomic charge beyond ±3 e is used (one Q-Chem 5.4 output prints a
+  per-orbital table under the ChElPG header; it is skipped).
+* **Cross-check.** For divinylbenzene (B3LYP/STO-3G, cclib test outputs) the condensed f⁻ from
+  Gaussian 16 agrees with ORCA 6 to 0.0004 e per atom (Mulliken) and Q-Chem 5.4 agrees with
+  ORCA 6 to 0.0036 e (Hirshfeld); `tests/test_gaussian_qchem.py`.
+
 ## 3. Interactive report
 
 `--html report.html` (and the web app) produce one self-contained HTML file (3Dmol.js 2.5.5,

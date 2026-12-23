@@ -16,17 +16,17 @@ Parsing is plain-text and was tested on ORCA 5.0, 6.0 and 6.1 outputs.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
 from . import geometry as G
-from .results import FukuiResult, build_result
+from .qmoutputs import QMOutput, from_outputs, read_text
+from .results import FukuiResult
 
 __all__ = ["OrcaOutput", "SCHEMES", "from_orca_outputs", "parse_orca_output", "write_orca_inputs"]
 
-SCHEMES = ("hirshfeld", "mulliken", "loewdin", "chelpg")
+SCHEMES = ("hirshfeld", "mulliken", "loewdin", "chelpg")  # what ORCA prints
 
 _NUM = r"-?\d+\.\d+"
 _POP_LINE = re.compile(rf"^\s*(\d+)\s+([A-Za-z]{{1,2}})\s*:\s*({_NUM})(?:\s+({_NUM}))?\s*$")
@@ -34,26 +34,7 @@ _HIRSH_LINE = re.compile(rf"^\s*(\d+)\s+([A-Za-z]{{1,2}})\s+({_NUM})\s+({_NUM})\
 _COORD_LINE = re.compile(rf"^\s*([A-Za-z]{{1,2}})\s+({_NUM})\s+({_NUM})\s+({_NUM})\s*$")
 
 
-@dataclass
-class OrcaOutput:
-    path: str
-    version: str | None
-    charge: int
-    multiplicity: int
-    energy: float | None
-    elements: list[str]
-    coords: np.ndarray                       # Å, shape (n, 3)
-    charges: dict[str, np.ndarray] = field(default_factory=dict)
-    spins: dict[str, np.ndarray] = field(default_factory=dict)
-    keywords: str = ""
-    solvation: str | None = None
-    terminated_normally: bool = False
-    s2: float | None = None            # <S^2> for unrestricted runs
-    s2_ideal: float | None = None
-
-    @property
-    def n_atoms(self) -> int:
-        return len(self.elements)
+OrcaOutput = QMOutput  # backwards-compatible name
 
 
 def _last_index(lines: list[str], pattern: re.Pattern) -> int | None:
@@ -77,19 +58,9 @@ def _read_block(lines: list[str], start: int, regex: re.Pattern, n_max: int) -> 
     return out
 
 
-def parse_orca_output(source: str | Path) -> OrcaOutput:
-    """Parse an ORCA output file (path or full text)."""
-    path = "<text>"
-    if isinstance(source, Path) or (isinstance(source, str) and "\n" not in source):
-        path = str(source)
-        if path.endswith(".gz"):
-            import gzip
-            with gzip.open(path, "rt", errors="replace") as fh:
-                text = fh.read()
-        else:
-            text = Path(source).read_text(errors="replace")
-    else:
-        text = source
+def parse_orca_output(source: str | Path) -> QMOutput:
+    """Parse an ORCA output file (path, .gz path or full text)."""
+    path, text = read_text(source)
     lines = text.splitlines()
 
     if "O   R   C   A" not in text and "Program Version" not in text:
@@ -111,8 +82,8 @@ def parse_orca_output(source: str | Path) -> OrcaOutput:
     coords = np.array([[float(m.group(k)) for k in (2, 3, 4)] for m in coord_matches])
     n = len(elements)
 
-    out = OrcaOutput(
-        path=path, version=version, charge=int(charges_found[-1]), multiplicity=int(mults_found[-1]),
+    out = QMOutput(
+        path=path, program="orca", version=version, charge=int(charges_found[-1]), multiplicity=int(mults_found[-1]),
         energy=float(energies[-1]) if energies else None, elements=elements, coords=coords,
         terminated_normally="ORCA TERMINATED NORMALLY" in text,
     )
@@ -124,6 +95,8 @@ def parse_orca_output(source: str | Path) -> OrcaOutput:
 
     # Simple-input keywords echoed in the INPUT FILE section ("|  1> ! B3LYP ...")
     out.keywords = " ".join(m.strip() for m in re.findall(r"^\|\s*\d+>\s*!(.*)$", text, re.M)).strip()
+    kw = re.sub(r"\b(UKS|RKS|ROKS|UHF|RHF|ROHF)\b", "", out.keywords, flags=re.I).split()
+    out.level = " ".join(sorted(k.lower() for k in kw))
     if "CPCM SOLVATION MODEL" in text or re.search(r"\bC-?PCM\b", out.keywords, re.I):
         out.solvation = "SMD" if re.search(r"\bSMD\b", text) else "CPCM"
 
@@ -160,89 +133,13 @@ def from_orca_outputs(
 ) -> FukuiResult:
     """Build a FukuiResult from ORCA outputs of the N, N+1 and/or N−1 systems.
 
-    Files may be given in any order; they are told apart by total charge
-    (the neutral/parent is the one whose charge lies between the others, or the
-    closed-shell one when only two are given). At least the parent and one ion
-    are needed. All geometries must agree within ``geometry_tolerance`` Å
-    (vertical ionisation/attachment), otherwise a ValueError is raised.
+    Files may be given in any order; they are told apart by total charge. At
+    least the parent and one ion are needed. All geometries must agree within
+    ``geometry_tolerance`` Å (vertical ionisation/attachment), otherwise a
+    ValueError is raised. See :func:`fukuimap.qmoutputs.from_outputs`.
     """
-    scheme = scheme.lower()
-    if scheme not in SCHEMES:
-        raise ValueError(f"scheme must be one of {SCHEMES}")
-    outs = [parse_orca_output(Path(f)) for f in files]
-    if not 2 <= len(outs) <= 3:
-        raise ValueError("Give the parent output plus one or two ion outputs")
-
-    by_charge = sorted(outs, key=lambda o: o.charge)
-    if len(outs) == 3:
-        anion, parent, cation = by_charge
-        if not (anion.charge + 1 == parent.charge == cation.charge - 1):
-            raise ValueError(f"Charges {[o.charge for o in by_charge]} are not q-1, q, q+1")
-    else:
-        lo, hi = by_charge
-        if hi.charge - lo.charge != 1:
-            raise ValueError("The two outputs must differ by exactly one charge unit")
-        # parent = the one with the lower multiplicity (closed shell, usually)
-        if lo.multiplicity < hi.multiplicity:
-            parent, anion, cation = lo, None, hi
-        else:
-            parent, anion, cation = hi, lo, None
-
-    warnings: list[str] = []
-    for o in (parent, anion, cation):
-        if o is None:
-            continue
-        if not o.terminated_normally:
-            warnings.append(f"{Path(o.path).name}: ORCA did not terminate normally")
-        if o.s2 is not None and o.s2_ideal is not None and o.s2 - o.s2_ideal > 0.1 * max(o.s2_ideal, 0.75):
-            warnings.append(f"{Path(o.path).name}: spin contamination <S²> = {o.s2:.3f} "
-                            f"(ideal {o.s2_ideal:.3f}); treat its Fukui/Parr values with care")
-        if o.elements != parent.elements:
-            raise ValueError(f"{o.path}: atoms differ from the parent output")
-        dev = float(np.abs(o.coords - parent.coords).max())
-        if dev > geometry_tolerance:
-            raise ValueError(
-                f"{Path(o.path).name}: geometry differs from the parent by {dev:.4f} Å. Fukui "
-                "functions need vertical (same-geometry) single points; do not optimise the ions."
-            )
-        if scheme not in o.charges:
-            raise ValueError(
-                f"{Path(o.path).name}: no {scheme} charges found. For Hirshfeld add\n"
-                "  %output print[p_hirshfeld] 1 end\nfor CHELPG add '! CHELPG'."
-            )
-        if o.solvation != parent.solvation:
-            warnings.append(f"{Path(o.path).name}: solvation model differs from the parent")
-        kw = re.sub(r"\b(UKS|RKS|ROKS|UHF|RHF)\b", "", o.keywords, flags=re.I).split()
-        kw0 = re.sub(r"\b(UKS|RKS|ROKS|UHF|RHF)\b", "", parent.keywords, flags=re.I).split()
-        if sorted(k.lower() for k in kw) != sorted(k.lower() for k in kw0):
-            warnings.append(f"{Path(o.path).name}: keywords differ from the parent ('{o.keywords}')")
-
-    xyz = f"{parent.n_atoms}\nfrom ORCA\n" + "\n".join(
-        f"{e} {x:.6f} {y:.6f} {z:.6f}" for e, (x, y, z) in zip(parent.elements, parent.coords)) + "\n"
-    mol = G.mol_from_xyz(xyz, charge=parent.charge)
-
-    def spin(o):
-        if o is None or o.multiplicity != 2:
-            return None
-        return o.spins.get(scheme, o.spins.get("mulliken"))
-
-    method = (f"ORCA {parent.version or ''} DFT ({parent.keywords or 'keywords not echoed'}), "
-              f"{scheme.capitalize()} charges" + (f", {parent.solvation}" if parent.solvation else ""))
-    return build_result(
-        mol,
-        q_n=parent.charges[scheme],
-        q_n_plus_1=anion.charges[scheme] if anion else None,
-        q_n_minus_1=cation.charges[scheme] if cation else None,
-        spin_n_plus_1=spin(anion) if parent.multiplicity == 1 else None,
-        spin_n_minus_1=spin(cation) if parent.multiplicity == 1 else None,
-        energies={"N": parent.energy, "N+1": anion.energy if anion else None,
-                  "N-1": cation.energy if cation else None},
-        charge=parent.charge, multiplicity=parent.multiplicity, xyz=xyz, method=method.replace("  ", " "),
-        condense_h=condense_h, warnings=warnings,
-        settings={"engine": "orca", "scheme": scheme, "files": [o.path for o in outs],
-                  "orca_version": parent.version, "keywords": parent.keywords,
-                  "solvent": parent.solvation, "optimize": False},
-    )
+    return from_outputs(*files, scheme=scheme, program="orca", condense_h=condense_h,
+                        geometry_tolerance=geometry_tolerance)
 
 
 # ----------------------------------------------------------------------------- inputs
