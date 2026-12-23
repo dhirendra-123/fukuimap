@@ -180,7 +180,7 @@ app_port: 7860
 - [ ] Gaussian and Q-Chem output parsers
 - [ ] CREST conformer ensembles; ensemble averaging for the DFT engines
 - [ ] Fukui-weighted electrostatics (charge + frontier control) to recover meta-director cases
-- [ ] JOSS paper and PyPI release
+- [ ] PyPI release (`pip install fukuimap`)
 
 ## Citing
 
