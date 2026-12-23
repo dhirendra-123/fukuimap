@@ -2,6 +2,7 @@
 
     fukuimap "SMILES"                          fast GFN-xTB map (default engine)
     fukuimap xtb "SMILES" --ensemble 10        same, Boltzmann-averaged over conformers
+    fukuimap xtb "SMILES" --crest --ensemble 10   conformers from a CREST search (needs crest)
     fukuimap dft "SMILES" --basis def2-svp     DFT (PySCF) with Hirshfeld charges + cube files
     fukuimap orca-inputs "SMILES" -o job/      write ORCA inputs + run script for your cluster
     fukuimap orca neutral.out anion.out cation.out    DFT-level map from ORCA outputs
@@ -21,6 +22,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .crest import CRESTError, CRESTNotFoundError
 from .results import KIND_INFO, FukuiResult
 from .xtb import ALPB_SOLVENTS, XTBError, XTBNotFoundError
 
@@ -41,6 +43,18 @@ def _add_outputs(p: argparse.ArgumentParser) -> None:
     g.add_argument("--no-condense-h", action="store_true", help="per atom, do not fold H onto parents")
 
 
+def _add_crest(p: argparse.ArgumentParser, with_level: bool = True) -> None:
+    g = p.add_argument_group("CREST conformer search (needs the crest program)")
+    g.add_argument("--crest", action="store_true",
+                   help="conformers from CREST instead of RDKit (with --ensemble 1: CREST global minimum)")
+    g.add_argument("--crest-full", action="store_true", help="full CREST search instead of --quick (slower)")
+    if with_level:
+        g.add_argument("--crest-level", choices=("gfn2", "gfnff"), default="gfn2",
+                       help="gfnff: faster search, conformers re-optimised with GFN2-xTB")
+    g.add_argument("--crest-bin", help="path to the crest binary")
+    g.add_argument("--ewin", type=float, default=3.0, help="energy window for conformers (kcal/mol)")
+
+
 def _add_molecule(p: argparse.ArgumentParser) -> None:
     src = p.add_mutually_exclusive_group(required=True)
     src.add_argument("smiles", nargs="?", help="SMILES string")
@@ -59,7 +73,8 @@ def build_parser(sub: str) -> argparse.ArgumentParser:
                        help="optimise geometry (default: yes for SMILES, no for XYZ)")
         p.add_argument("--confs", type=int, default=10, help="RDKit conformers to pre-screen")
         p.add_argument("--ensemble", type=int, default=1,
-                       help="Boltzmann-average over this many xtb-optimised conformers")
+                       help="Boltzmann-average over up to this many conformers")
+        _add_crest(p)
         p.add_argument("--xtb", help="path to the xtb binary")
         p.add_argument("--threads", type=int, default=1)
         _add_outputs(p)
@@ -72,6 +87,10 @@ def build_parser(sub: str) -> argparse.ArgumentParser:
         p.add_argument("--solvent", help="C-PCM solvent (water, methanol, dmso, ...)")
         p.add_argument("--no-cubes", action="store_true", help="skip real-space cube files")
         p.add_argument("--cubes-dir", type=Path, help="also write f_plus/f_minus/dual .cube files here")
+        p.add_argument("--ensemble", type=int, default=1,
+                       help="Boltzmann-average DFT results over up to this many xtb conformers")
+        _add_crest(p, with_level=False)
+        p.add_argument("--threads", type=int, default=1, help="threads for xtb/CREST")
         _add_outputs(p)
     elif sub == "orca-inputs":
         p = argparse.ArgumentParser(prog="fukuimap orca-inputs",
@@ -227,13 +246,18 @@ def main(argv: list[str] | None = None) -> int:
             res = analyze(args.smiles, xyz=args.xyz.read_text() if args.xyz else None, charge=args.charge,
                           solvent=args.solvent, gfn=args.gfn, opt_gfn=args.opt_gfn, optimize=args.optimize,
                           n_confs=args.confs, ensemble=args.ensemble, condense_h=not args.no_condense_h,
-                          threads=args.threads, xtb_bin=args.xtb)
+                          threads=args.threads, xtb_bin=args.xtb,
+                          conformers="crest" if args.crest else "rdkit", crest_level=args.crest_level,
+                          crest_quick=not args.crest_full, crest_bin=args.crest_bin, energy_window=args.ewin)
             _emit(res, args)
         elif sub == "dft":
             from .dft_pyscf import analyze_dft
             res = analyze_dft(args.smiles, xyz=args.xyz.read_text() if args.xyz else None, charge=args.charge,
                               functional=args.functional, basis=args.basis, solvent=args.solvent,
-                              cubes=not args.no_cubes, condense_h=not args.no_condense_h)
+                              cubes=not args.no_cubes, condense_h=not args.no_condense_h,
+                              ensemble=args.ensemble, conformers="crest" if args.crest else "rdkit",
+                              crest_quick=not args.crest_full, energy_window=args.ewin, threads=args.threads,
+                              crest_bin=args.crest_bin)
             _emit(res, args)
             if args.cubes_dir and res.cubes:
                 args.cubes_dir.mkdir(parents=True, exist_ok=True)
@@ -274,7 +298,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"\nnext: copy {args.outdir}/ to your cluster and run  bash run_fukui.sh")
         elif sub == "batch":
             return _run_batch(args)
-    except (ValueError, RuntimeError, ImportError, XTBError, XTBNotFoundError, FileNotFoundError) as exc:
+    except (ValueError, RuntimeError, ImportError, XTBError, XTBNotFoundError, CRESTError, CRESTNotFoundError,
+            FileNotFoundError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
     return 0

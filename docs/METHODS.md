@@ -65,6 +65,19 @@ duplicates (ΔE < 0.05 kcal/mol) removed, those within 3 kcal/mol kept and Boltz
 at 298.15 K by their GFN2 energies. Charges and energies are averaged with these weights. The
 weights are stored in `result.settings["boltzmann_weights"]`.
 
+**CREST ensembles** (`--crest`, needs the [CREST](https://github.com/grimme-lab/crest) program,
+`conda install -c conda-forge crest`): instead of RDKit conformers, a CREST metadynamics search
+(`--quick` by default, `--crest-full` for the full search) starting from the lowest RDKit
+conformer or your XYZ, at GFN2-xTB with the same ALPB solvent, charge and unpaired electrons.
+CREST returns unique conformers within `--ewin` (default 3 kcal/mol) in input atom order; the
+`--ensemble N` lowest are kept (`N = 1`: CREST's global minimum) and Boltzmann-weighted by their
+GFN2 energies. Near-degenerate CREST conformers are not merged, because they are distinct
+structures and merging would bias the weights. `--crest-level gfnff` runs the faster force-field
+search and re-optimises each kept conformer with GFN2-xTB. Typical cost on 2 cores: 7 s for
+ethanol, 13 s for propanol, about 2 min for butyrophenone (23 atoms) with `--quick`.
+Use it for flexible molecules (chains, macrocycles, lignin dimers); for rigid ones the RDKit
+ensemble gives the same answer (butyrophenone: same top f⁺ site, values within 0.002 e).
+
 ### 2.2 DFT engine: PySCF (`fukuimap dft "SMILES"`)
 
 1. Geometry: GFN2-xTB as above (SMILES) or your XYZ as given.
@@ -87,6 +100,13 @@ test suite) FukuiMap's PySCF route reproduces ORCA's vertical IP exactly (6.072 
 Hirshfeld f⁻ to within 0.0035 e per atom (Spearman 0.985 over heavy atoms, same top sites).
 Absolute Hirshfeld charges differ by ~0.014 e because the free-atom reference densities differ;
 that offset cancels in Fukui differences (`tests/test_dft_pyscf.py::test_hirshfeld_matches_orca`).
+
+**Conformer averaging** (`fukuimap dft "SMILES" --ensemble N`, optionally `--crest`): conformers
+come from the xtb pipeline (RDKit or CREST, GFN2 geometries), the three DFT single points run on
+each, and charges, spins and energies are Boltzmann-averaged with weights from the **DFT** energies
+of the neutral molecule (conformers more than `--ewin` above the lowest are dropped). Cube files
+are written for the lowest conformer only: averaging real-space densities over conformers that
+sit in different orientations has no meaning. From an XYZ start an ensemble needs `--crest`.
 
 ### 2.3 ORCA route (`fukuimap orca-inputs` → your cluster → `fukuimap orca`)
 

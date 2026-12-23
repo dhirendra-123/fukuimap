@@ -8,7 +8,7 @@ engines behind one interface:
 
 | Engine | Command | Speed | Use it for |
 |---|---|---|---|
-| **GFN-xTB** | `fukuimap "SMILES"` | ~1 s / molecule | screening, batch, conformer ensembles |
+| **GFN-xTB** | `fukuimap "SMILES"` | ~1 s / molecule | screening, batch, conformer ensembles (RDKit or CREST) |
 | **DFT (PySCF)** | `fukuimap dft "SMILES"` | 15 s – few min | Hirshfeld charges and real-space isosurfaces, no licence |
 | **Your DFT runs** | `fukuimap orca-inputs` → cluster → `fukuimap orca *.out` (also `gaussian`, `qchem`) | your queue | publication-level numbers at your level of theory |
 
@@ -80,6 +80,10 @@ fukuimap "c1ccc2[nH]ccc2c1" --html indole.html
 
 # 2. Flexible molecule: Boltzmann average over 10 conformers, in water
 fukuimap xtb "CCCC(=O)c1ccccc1" --ensemble 10 --solvent water --csv out.csv
+#    ...with a CREST conformer search instead of RDKit (needs: conda install -c conda-forge crest)
+fukuimap xtb "CCCC(=O)c1ccccc1" --crest --ensemble 10 --solvent water
+#    ...and at DFT level, Boltzmann-weighted by DFT energies
+fukuimap dft "CCCC(=O)c1ccccc1" --crest --ensemble 5 --html butyrophenone.html
 
 # 3. DFT with Hirshfeld charges + isosurface cube files (free, PySCF)
 fukuimap dft "O=C1CCCC=C1" --basis def2-svp --html enone.html --cubes-dir cubes/
@@ -185,7 +189,7 @@ app_port: 7860
 - [x] Conformer-ensemble Boltzmann averaging, batch mode
 - [x] Head-to-head benchmark against RegioSQM20
 - [x] Gaussian and Q-Chem output parsers and input writers
-- [ ] CREST conformer ensembles; ensemble averaging for the DFT engines
+- [x] CREST conformer ensembles; conformer averaging for the DFT engine
 - [ ] Fukui-weighted electrostatics (charge + frontier control) to recover meta-director cases
 - [ ] PyPI release (`pip install fukuimap`)
 

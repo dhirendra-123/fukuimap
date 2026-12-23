@@ -151,53 +151,11 @@ def _run_scf(mol, functional: str, solvent: str | None, density_fit: bool, verbo
     return e, dm, None, mf
 
 
-def analyze_dft(
-    smiles: str | None = None,
-    *,
-    xyz: str | None = None,
-    charge: int | None = None,
-    functional: str = "b3lyp",
-    basis: str = "def2-svp",
-    solvent: str | None = None,
-    grid_level: int = 3,
-    density_fit: bool = True,
-    cubes: bool = True,
-    cube_spacing: float = 0.35,
-    cube_margin: float = 3.5,
-    condense_h: bool = True,
-    max_atoms: int = 60,
-    verbose: int = 0,
-) -> FukuiResult:
-    """DFT Fukui functions with Hirshfeld charges (PySCF).
-
-    SMILES input is first optimised with GFN2-xTB (if xtb is available,
-    otherwise MMFF); XYZ input is used as given.
-    """
-    _require_pyscf()
-    from pyscf import dft, gto, lib
-
-    if (smiles is None) == (xyz is None):
-        raise ValueError("Give exactly one of smiles= or xyz=")
-    t0 = time.time()
-    if smiles is not None:
-        try:
-            from .pipeline import analyze
-            pre = analyze(smiles, condense_h=False)
-            mol_rd, xyz, charge = pre.mol, pre.xyz, pre.charge if charge is None else charge
-            geom_note = "GFN2-xTB geometry"
-        except Exception:
-            from rdkit import Chem
-            base = G.mol_from_smiles(smiles)
-            charge = Chem.GetFormalCharge(base) if charge is None else charge
-            mol_rd = G.embed_lowest_conformer(base)
-            xyz = G.mol_to_xyz(mol_rd)
-            geom_note = "MMFF geometry"
-    else:
-        charge = 0 if charge is None else charge
-        mol_rd = G.mol_from_xyz(xyz, charge=charge)
-        geom_note = "input geometry"
-    if mol_rd.GetNumAtoms() > max_atoms:
-        raise ValueError(f"{mol_rd.GetNumAtoms()} atoms exceeds max_atoms={max_atoms} for the PySCF engine")
+def _dft_on_geometry(mol_rd, charge: int, *, functional: str, basis: str, solvent: str | None,
+                     grid_level: int, density_fit: bool, cubes: bool, cube_spacing: float,
+                     cube_margin: float, verbose: int) -> dict:
+    """Three vertical DFT single points and Hirshfeld analysis on one geometry."""
+    from pyscf import dft, gto
 
     atom_spec = [(a.GetSymbol(), tuple(mol_rd.GetConformer().GetAtomPosition(i)))
                  for i, a in enumerate(mol_rd.GetAtoms())]
@@ -244,18 +202,122 @@ def analyze_dft(
     if spin0 == 0:
         occ = mf0.mo_occ > 0
         homo_lumo = float((mf0.mo_energy[~occ].min() - mf0.mo_energy[occ].max()) * 27.211386)
+    return {"q": q, "spins": spins, "energies": {k: float(res[k][0]) for k in res}, "cubes": cube_text,
+            "homo_lumo": homo_lumo, "spin0": spin0}
 
+
+def analyze_dft(
+    smiles: str | None = None,
+    *,
+    xyz: str | None = None,
+    charge: int | None = None,
+    functional: str = "b3lyp",
+    basis: str = "def2-svp",
+    solvent: str | None = None,
+    grid_level: int = 3,
+    density_fit: bool = True,
+    cubes: bool = True,
+    cube_spacing: float = 0.35,
+    cube_margin: float = 3.5,
+    condense_h: bool = True,
+    max_atoms: int = 60,
+    ensemble: int = 1,
+    conformers: str = "rdkit",
+    crest_quick: bool = True,
+    energy_window: float = 3.0,
+    temperature: float = 298.15,
+    threads: int = 1,
+    crest_bin: str | None = None,
+    verbose: int = 0,
+) -> FukuiResult:
+    """DFT Fukui functions with Hirshfeld charges (PySCF).
+
+    SMILES input is first optimised with GFN2-xTB (if xtb is available,
+    otherwise MMFF); XYZ input is used as given.
+
+    Conformer averaging: with ``ensemble > 1`` (or ``conformers="crest"``) the
+    conformers come from the xtb pipeline (RDKit or CREST), the DFT single
+    points run on each, and the charges and energies are Boltzmann-averaged
+    with weights from the DFT energies of the neutral molecule. Cube files are
+    those of the lowest conformer.
+    """
+    _require_pyscf()
+    from pyscf import lib
+
+    if (smiles is None) == (xyz is None):
+        raise ValueError("Give exactly one of smiles= or xyz=")
+    t0 = time.time()
+    use_ensemble = ensemble > 1 or conformers == "crest"
+    search: dict = {}
+    if use_ensemble and xyz is not None and conformers == "rdkit":
+        raise ValueError("A conformer ensemble from an XYZ start needs conformers='crest' (or give a SMILES)")
+    if use_ensemble:
+        from .pipeline import KCAL_PER_HARTREE, boltzmann_weights, prepare_geometries
+        from .xtb import ALPB_SOLVENTS
+        prep = prepare_geometries(smiles, xyz=xyz, charge=charge, ensemble=ensemble, conformers=conformers,
+                                  crest_quick=crest_quick, energy_window=energy_window,
+                                  temperature=temperature, threads=threads, crest_bin=crest_bin,
+                                  solvent=solvent if solvent in ALPB_SOLVENTS else None)
+        charge = prep.charge
+        geoms = [g[0] for g in prep.geoms]
+        geom_note = prep.note
+        search = {**prep.search, "xtb_conformers": len(geoms)}
+    elif smiles is not None:
+        try:
+            from .pipeline import analyze
+            pre = analyze(smiles, condense_h=False)
+            geoms, charge = [pre.mol], pre.charge if charge is None else charge
+            geom_note = "GFN2-xTB geometry"
+        except Exception:
+            from rdkit import Chem
+            base = G.mol_from_smiles(smiles)
+            charge = Chem.GetFormalCharge(base) if charge is None else charge
+            geoms = [G.embed_lowest_conformer(base)]
+            geom_note = "MMFF geometry"
+    else:
+        charge = 0 if charge is None else charge
+        geoms = [G.mol_from_xyz(xyz, charge=charge)]
+        geom_note = "input geometry"
+    if geoms[0].GetNumAtoms() > max_atoms:
+        raise ValueError(f"{geoms[0].GetNumAtoms()} atoms exceeds max_atoms={max_atoms} for the PySCF engine")
+
+    opts = dict(functional=functional, basis=basis, solvent=solvent, grid_level=grid_level,
+                density_fit=density_fit, cube_spacing=cube_spacing, cube_margin=cube_margin, verbose=verbose)
+    runs = [_dft_on_geometry(m, charge, cubes=cubes and i == 0 and not use_ensemble, **opts)
+            for i, m in enumerate(geoms)]
+    weights = np.array([1.0])
+    if len(runs) > 1:
+        e_n = np.array([r["energies"]["N"] for r in runs])
+        order = np.argsort(e_n)
+        runs, geoms, e_n = [runs[i] for i in order], [geoms[i] for i in order], e_n[order]
+        keep = [i for i in range(len(e_n)) if (e_n[i] - e_n[0]) * KCAL_PER_HARTREE <= energy_window]
+        runs, geoms = [runs[i] for i in keep], [geoms[i] for i in keep]
+        weights = boltzmann_weights(e_n[keep], temperature)
+    if use_ensemble and cubes:   # cube files of the lowest (DFT) conformer
+        runs[0]["cubes"] = _dft_on_geometry(geoms[0], charge, cubes=True, **opts)["cubes"]
+
+    def wavg(get):
+        return sum(w * get(r) for w, r in zip(weights, runs))
+
+    best = runs[0]
+    spin0 = best["spin0"]
+    q = [wavg(lambda r, k=k: r["q"][k]) for k in range(3)]
+    spins = {k: wavg(lambda r, k=k: r["spins"][k]) for k in best["spins"]}
+    mol_rd = geoms[0]
     method = (f"PySCF {functional.upper()}/{basis} (Hirshfeld charges) on {geom_note}"
               + (f", C-PCM({solvent})" if solvent else ", gas phase"))
+    if len(runs) > 1:
+        method += f", Boltzmann-averaged over {len(runs)} conformers (DFT energies)"
     return build_result(
         mol_rd, q_n=q[0], q_n_plus_1=q[1], q_n_minus_1=q[2],
         spin_n_plus_1=spins.get("N+1") if spin0 == 0 else None,
         spin_n_minus_1=spins.get("N-1") if spin0 == 0 else None,
-        energies={k: float(res[k][0]) for k in res},
-        charge=charge, multiplicity=spin0 + 1, xyz=xyz, method=method,
+        energies={k: float(wavg(lambda r, k=k: r["energies"][k])) for k in ("N", "N+1", "N-1")},
+        charge=charge, multiplicity=spin0 + 1, xyz=G.mol_to_xyz(mol_rd), method=method,
         smiles=smiles.strip() if smiles else None, condense_h=condense_h,
-        homo_lumo_gap_eV=homo_lumo, cubes=cube_text,
+        homo_lumo_gap_eV=best["homo_lumo"], cubes=best["cubes"],
         settings={"engine": "pyscf", "functional": functional, "basis": basis, "solvent": solvent,
                   "grid_level": grid_level, "density_fit": density_fit, "optimize": smiles is not None,
-                  "seconds": round(time.time() - t0, 1), "pyscf_threads": lib.num_threads()},
+                  "conformers": len(runs), "boltzmann_weights": [round(float(w), 4) for w in weights],
+                  "seconds": round(time.time() - t0, 1), "pyscf_threads": lib.num_threads(), **search},
     )

@@ -28,6 +28,7 @@ pytest -v
 | `test_orca.py` | parses **real ORCA 5.0 and 6.0 outputs**; charges sum to the total charge; ORCA 5 and 6 agree; non-vertical geometries are rejected; inputs have the right charges and multiplicities |
 | `test_gaussian_qchem.py` | parses **real Gaussian 16 and Q-Chem 5.4 outputs**; reoriented geometries pass the vertical check after superposition; the same molecule gives the same f⁻ from ORCA, Gaussian and Q-Chem; programs cannot be mixed; input writers |
 | `test_dft_pyscf.py` | **our Hirshfeld Fukui indices reproduce ORCA's to < 0.005 e per atom** for the same molecule, geometry, functional and basis |
+| `test_crest_ensembles.py` | CREST keeps atom order and sorts by energy; CREST ensembles through the xtb and DFT engines (weights sum to 1, cubes from the lowest conformer); GFN-FF search with GFN2 re-optimisation. Skipped without `crest`; runs in CI |
 | `test_report_batch_ensemble.py` | report is self-contained and valid; NaN-safe; script injection escaped; Boltzmann weights sum to 1; batch mode; CLI |
 
 No xtb or PySCF? The tests that need them are skipped, not failed. Install both to run everything.

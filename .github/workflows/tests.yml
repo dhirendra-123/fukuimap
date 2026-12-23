@@ -40,3 +40,33 @@ jobs:
 
       - name: IP validation (GFN1 vs GFN2)
         run: python benchmark/run_ip_validation.py
+
+  crest:
+    # Conformer-search tests need the crest program, installed here from conda-forge.
+    runs-on: ubuntu-latest
+    env:
+      XTB_VERSION: "6.7.1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install xtb (static binary)
+        run: |
+          curl -fsSL "https://github.com/grimme-lab/xtb/releases/download/v${XTB_VERSION}/xtb-${XTB_VERSION}-linux-x86_64.tar.xz" | tar -xJ -C "$HOME"
+          echo "$HOME/xtb-dist/bin" >> "$GITHUB_PATH"
+
+      - name: Install crest (conda-forge, via micromamba)
+        run: |
+          mkdir -p "$HOME/mamba" && cd "$HOME/mamba"
+          curl -fsSL https://conda.anaconda.org/conda-forge/linux-64/micromamba-2.10.0-1.tar.bz2 | tar -xj bin/micromamba
+          ./bin/micromamba create -y -q -r "$HOME/mamba/root" -n crest -c conda-forge crest=3.0.2
+          echo "FUKUIMAP_CREST=$HOME/mamba/root/envs/crest/bin/crest" >> "$GITHUB_ENV"
+
+      - name: Install package
+        run: pip install -e ".[dev,dft]"
+
+      - name: CREST and conformer-ensemble tests
+        run: pytest -v tests/test_crest_ensembles.py
