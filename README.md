@@ -16,6 +16,11 @@ engines behind one interface:
 ![python](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
+**Live demo reports** (open in your browser, rotate, click between f⁺, f⁻ and the dual descriptor):
+[indole · xTB](https://dhirendra-123.github.io/fukuimap/examples/demo/indole_xtb.html) ·
+[cyclohexenone · DFT with isosurfaces](https://dhirendra-123.github.io/fukuimap/examples/demo/cyclohexenone_dft.html) ·
+[divinylbenzene · ORCA outputs](https://dhirendra-123.github.io/fukuimap/examples/demo/divinylbenzene_orca.html)
+
 ![Interactive report](docs/report_overview.png)
 
 ![Display modes](docs/report_modes.png)
@@ -40,14 +45,20 @@ is built around three commitments:
 
 ### How it compares
 
-| | FukuiMap | Rowan | morfeus | RegioSQM20 | ADF (SCM) |
-|---|---|---|---|---|---|
-| Licence / cost | MIT, free | commercial (credits) | MIT, free | MIT, free | commercial |
-| Interface | web app, CLI, Python, HTML report | web platform, API | Python library | web server, CLI | desktop GUI |
-| Descriptors | f⁺ f⁻ f⁰, Δf, Parr, μ η ω | Fukui indices, ω | Fukui, CDFT globals | EAS sites only | Fukui, Δf |
-| Engines | GFN-xTB, PySCF DFT, ORCA outputs | GFN1/GFN2-xTB Fukui | GFN-xTB | GFN2-xTB proton affinities | ADF DFT |
-| Self-hostable | yes (Docker) | no | n/a | yes | n/a |
-| Reproducible benchmark in repo | yes | – | – | yes | – |
+| | FukuiMap | Multiwfn | ChemTools | morfeus | Rowan | RegioSQM20 | ADF (SCM) |
+|---|---|---|---|---|---|---|---|
+| Licence / cost | MIT, free | free for academic use | GPL-3, free | MIT, free | commercial (credits) | MIT, free | commercial |
+| Interface | web app, CLI, Python, HTML report | interactive menus, command-line mode | Python library | Python library | web platform, API | web server, CLI | desktop GUI |
+| Descriptors | f⁺ f⁻ f⁰, Δf, Parr, μ η ω | full conceptual-DFT suite, real space | Fukui, Δf, CDFT globals | Fukui, CDFT globals | Fukui indices, ω | EAS sites only | Fukui, Δf |
+| Engines | GFN-xTB, PySCF DFT, ORCA outputs | wavefunctions from most QM codes, incl. ORCA | wavefunction files | GFN-xTB | GFN1/GFN2-xTB Fukui | GFN2-xTB proton affinities | ADF DFT |
+| Self-hostable | yes (Docker) | n/a | n/a | n/a | no | yes | n/a |
+| Reproducible benchmark in repo | yes | – | – | – | – | yes | – |
+
+**Already using Multiwfn or ChemTools?** They are the deeper analysis tools, and FukuiMap does
+not try to replace them. What FukuiMap adds is the loop around the analysis: SMILES-to-map
+screening in a second, the three ORCA inputs written for you, a refusal to proceed when the
+geometries are not vertical, batch runs, a public benchmark, and a report you can send to a
+colleague.
 
 ## Quick start
 
@@ -98,7 +109,8 @@ res.top("f_minus", 3)                                          # pandas DataFram
 fm.save_report(res, "report.html")
 ```
 
-Try the demo reports in [`examples/demo/`](examples/demo): download one and open it in a browser.
+The demo reports in [`examples/demo/`](examples/demo) are also live at the links at the top of
+this page; each is a single HTML file that works offline once downloaded.
 
 ## Validation
 
