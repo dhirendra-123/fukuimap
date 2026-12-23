@@ -16,6 +16,10 @@ engines behind one interface:
 ![python](https://img.shields.io/badge/python-3.10%E2%80%933.13-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
+**New in 0.3.0:** Gaussian and Q-Chem outputs, CREST conformer ensembles, conformer averaging
+at DFT level, and a tested (and rejected) charge correction for the meta-director cases.
+See the [changelog](CHANGELOG.md).
+
 **Live demo reports** (open in your browser, rotate, click between f⁺, f⁻ and the dual descriptor):
 [indole · xTB](https://dhirendra-123.github.io/fukuimap/examples/demo/indole_xtb.html) ·
 [cyclohexenone · DFT with isosurfaces](https://dhirendra-123.github.io/fukuimap/examples/demo/cyclohexenone_dft.html) ·
