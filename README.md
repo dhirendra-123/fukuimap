@@ -184,20 +184,6 @@ app_port: 7860
 ---
 ```
 
-## Roadmap
-
-- [x] DFT-level Fukui from ORCA outputs (Hirshfeld / Mulliken / Löwdin / CHELPG, Parr functions)
-- [x] Free DFT engine with real-space isosurfaces (PySCF)
-- [x] Conformer-ensemble Boltzmann averaging, batch mode
-- [x] Head-to-head benchmark against RegioSQM20
-- [x] Gaussian and Q-Chem output parsers and input writers
-- [x] CREST conformer ensembles; conformer averaging for the DFT engine
-- [x] Charge + frontier score for the meta-director cases: tested, and it does not help
-      ([results](benchmark/charge_frontier/RESULTS.md)); kept as an experimental option
-- [ ] σ-complex (Wheland/Meisenheimer) energies for deactivated rings and SNAr, the approach
-      the test above points to
-- [ ] PyPI release (`pip install fukuimap`)
-
 ## Citing
 
 Please cite this repository (`CITATION.cff`) and the methods it builds on: xtb (Bannwarth *et
