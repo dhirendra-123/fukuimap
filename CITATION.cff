@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use FukuiMap, please cite it as below, together with xtb and RDKit."
 title: "FukuiMap: open, validated reactivity maps from GFN-xTB, DFT and ORCA"
-version: 0.2.0
-date-released: 2026-11-22
+version: 0.3.0
+date-released: 2026-12-23
 license: MIT
 repository-code: "https://github.com/dhirendra-123/fukuimap"
 authors:

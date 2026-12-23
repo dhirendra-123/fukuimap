@@ -18,7 +18,7 @@ pip install -e ".[app,dft,dev]"
 pytest -v
 ```
 
-**Expected:** every test passes (52 tests, ~1.5 min on a laptop). What they cover:
+**Expected:** every test passes (84 tests, ~1.5 min on a laptop; the 5 CREST tests are skipped unless `crest` is installed). What they cover:
 
 | Test file | What it proves |
 |---|---|
@@ -29,6 +29,7 @@ pytest -v
 | `test_gaussian_qchem.py` | parses **real Gaussian 16 and Q-Chem 5.4 outputs**; reoriented geometries pass the vertical check after superposition; the same molecule gives the same f⁻ from ORCA, Gaussian and Q-Chem; programs cannot be mixed; input writers |
 | `test_dft_pyscf.py` | **our Hirshfeld Fukui indices reproduce ORCA's to < 0.005 e per atom** for the same molecule, geometry, functional and basis |
 | `test_crest_ensembles.py` | CREST keeps atom order and sorts by energy; CREST ensembles through the xtb and DFT engines (weights sum to 1, cubes from the lowest conformer); GFN-FF search with GFN2 re-optimisation. Skipped without `crest`; runs in CI |
+| `test_charge_frontier.py` | experimental charge + frontier score: λ = 0 equals plain Fukui, sign conventions, CLI columns, the exact McNemar test used in the benchmark |
 | `test_report_batch_ensemble.py` | report is self-contained and valid; NaN-safe; script injection escaped; Boltzmann weights sum to 1; batch mode; CLI |
 
 No xtb or PySCF? The tests that need them are skipped, not failed. Install both to run everything.

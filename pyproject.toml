@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fukuimap"
-version = "0.2.0"
+version = "0.3.0"
 description = "Reactivity site maps (condensed Fukui functions, dual descriptor, conceptual-DFT indices) from SMILES or XYZ using GFN-xTB"
 readme = "README.md"
 requires-python = ">=3.10"

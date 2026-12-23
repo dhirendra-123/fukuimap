@@ -1,0 +1,63 @@
+level,name,reaction,plain_hit,combined_hit
+xtb,toluene,EAS,True,True
+xtb,anisole,EAS,True,True
+xtb,phenol,EAS,True,True
+xtb,aniline,EAS,True,True
+xtb,acetanilide,EAS,True,True
+xtb,fluorobenzene,EAS,True,True
+xtb,chlorobenzene,EAS,True,True
+xtb,guaiacol,EAS,True,True
+xtb,m-xylene,EAS,True,True
+xtb,nitrobenzene,EAS,True,True
+xtb,benzaldehyde,EAS,True,True
+xtb,methyl benzoate,EAS,True,True
+xtb,benzonitrile,EAS,False,False
+xtb,naphthalene,EAS,True,True
+xtb,pyrrole,EAS,True,True
+xtb,N-methylpyrrole,EAS,True,True
+xtb,furan,EAS,True,True
+xtb,thiophene,EAS,True,True
+xtb,indole,EAS,True,True
+xtb,benzofuran,EAS,True,False
+xtb,pyridine (EAS),EAS,True,True
+xtb,quinoline (EAS),EAS,True,True
+xtb,acrolein,Michael,True,True
+xtb,methyl vinyl ketone,Michael,True,True
+xtb,cyclohexenone,Michael,True,True
+xtb,methyl acrylate,Michael,True,True
+xtb,acrylonitrile,Michael,True,True
+xtb,beta-nitrostyrene,Michael,True,True
+xtb,p-benzoquinone,Michael,True,True
+xtb,pyridine (SNAr/Chichibabin),SNAr,True,True
+xtb,1-chloro-2-4-dinitrobenzene,SNAr,False,False
+dft,toluene,EAS,True,True
+dft,anisole,EAS,True,True
+dft,phenol,EAS,True,True
+dft,aniline,EAS,True,True
+dft,acetanilide,EAS,True,True
+dft,fluorobenzene,EAS,True,True
+dft,chlorobenzene,EAS,True,True
+dft,guaiacol,EAS,True,True
+dft,m-xylene,EAS,True,True
+dft,nitrobenzene,EAS,False,False
+dft,benzaldehyde,EAS,False,False
+dft,methyl benzoate,EAS,True,True
+dft,benzonitrile,EAS,False,False
+dft,naphthalene,EAS,True,True
+dft,pyrrole,EAS,True,True
+dft,N-methylpyrrole,EAS,True,True
+dft,furan,EAS,True,True
+dft,thiophene,EAS,True,True
+dft,indole,EAS,True,True
+dft,benzofuran,EAS,True,True
+dft,pyridine (EAS),EAS,False,True
+dft,quinoline (EAS),EAS,True,True
+dft,acrolein,Michael,True,True
+dft,methyl vinyl ketone,Michael,True,True
+dft,cyclohexenone,Michael,True,True
+dft,methyl acrylate,Michael,True,True
+dft,acrylonitrile,Michael,True,True
+dft,beta-nitrostyrene,Michael,True,True
+dft,p-benzoquinone,Michael,True,True
+dft,pyridine (SNAr/Chichibabin),SNAr,True,True
+dft,1-chloro-2-4-dinitrobenzene,SNAr,False,False

@@ -134,13 +134,15 @@ this page; each is a single HTML file that works offline once downloaded.
 | FukuiMap's PySCF Hirshfeld vs ORCA's Hirshfeld (same level) | f⁻ within **0.0035 e** per atom, same top sites | `pytest tests/test_dft_pyscf.py` |
 | Same molecule and level read from ORCA, Gaussian and Q-Chem outputs | f⁻ agrees within **0.0004 e** (Mulliken, ORCA vs Gaussian) and **0.0036 e** (Hirshfeld, ORCA vs Q-Chem) | `pytest tests/test_gaussian_qchem.py` |
 | DFT (B3LYP/def2-SVP Hirshfeld) on the 31 textbook cases | **26/31** top-1 (xTB default: 29/31); xTB vs DFT site ranking Spearman ρ **0.91**, same top site 28/31 | `python benchmark/run_dft_validation.py` |
+| Adding a charge term (f⁻ − λq, f⁺ + λq) to fix the charge-controlled misses | no gain: +0.4 points on RegioSQM20 (p = 0.50), and no λ fixes the meta directors or SNAr | `python benchmark/charge_frontier/analyse.py` |
 
 **Honest reading.** For electrophilic aromatic substitution, RegioSQM20's σ-complex approach is
 more accurate. Use it when EAS is all you need. FukuiMap is about 100× faster (0.5 s median),
 handles nucleophilic and radical attack, and its agreement with RegioSQM20 is a useful
 confidence signal. Its misses are documented in `benchmark/`. At DFT level, all five misses are
 deactivated rings (meta directors, pyridine) or SNAr: charge-controlled chemistry where pure
-frontier descriptors are known to be weak. GFN1's better score on those cases should be read as
+frontier descriptors are known to be weak. Adding an atomic-charge term does not fix them
+(`benchmark/charge_frontier/`). GFN1's better score on those cases should be read as
 partly fortuitous, not as "xTB beats DFT". Method details and every
 default's justification are in **[docs/METHODS.md](docs/METHODS.md)**. A step-by-step guide to
 checking all of this yourself, including against your own ORCA runs, is in
@@ -190,7 +192,10 @@ app_port: 7860
 - [x] Head-to-head benchmark against RegioSQM20
 - [x] Gaussian and Q-Chem output parsers and input writers
 - [x] CREST conformer ensembles; conformer averaging for the DFT engine
-- [ ] Fukui-weighted electrostatics (charge + frontier control) to recover meta-director cases
+- [x] Charge + frontier score for the meta-director cases: tested, and it does not help
+      ([results](benchmark/charge_frontier/RESULTS.md)); kept as an experimental option
+- [ ] σ-complex (Wheland/Meisenheimer) energies for deactivated rings and SNAr, the approach
+      the test above points to
 - [ ] PyPI release (`pip install fukuimap`)
 
 ## Citing

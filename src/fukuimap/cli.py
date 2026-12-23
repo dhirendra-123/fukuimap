@@ -41,6 +41,9 @@ def _add_outputs(p: argparse.ArgumentParser) -> None:
     g.add_argument("--save-xyz", type=Path, help="geometry used")
     g.add_argument("--top", type=int, default=3, help="sites listed per descriptor")
     g.add_argument("--no-condense-h", action="store_true", help="per atom, do not fold H onto parents")
+    g.add_argument("--charge-frontier", type=float, metavar="LAMBDA",
+                   help="experimental: also rank sites by f- - LAMBDA*q and f+ + LAMBDA*q "
+                        "(not validated as better than plain Fukui; see benchmark/charge_frontier)")
 
 
 def _add_crest(p: argparse.ArgumentParser, with_level: bool = True) -> None:
@@ -162,8 +165,20 @@ def _emit(res: FukuiResult, args) -> None:
     print()
     cols = ["atom", "n_H", "q_N"] + [k for k in KIND_INFO if k in res.available_kinds]
     print(res.sites[cols].to_string(index=False, float_format=lambda v: f"{v:7.3f}"))
+    if args.charge_frontier is not None:
+        cf = res.charge_frontier(args.charge_frontier)
+        print(f"\nexperimental charge + frontier score, lambda = {args.charge_frontier:g}:")
+        for col, label in (("cf_minus", "f- - lambda*q (electrophilic attack)"),
+                           ("cf_plus", "f+ + lambda*q (nucleophilic attack)")):
+            if col in cf and cf[col].notna().any():
+                t = cf.sort_values(col, ascending=False).head(args.top)
+                print(f" {label}: " + ", ".join(f"{a} ({v:.3f})" for a, v in zip(t.atom, t[col])))
     if args.csv:
-        res.sites.to_csv(args.csv, index=False)
+        table = res.sites
+        if args.charge_frontier is not None:
+            cf = res.charge_frontier(args.charge_frontier)
+            table = table.assign(**{c: cf[c] for c in ("cf_minus", "cf_plus") if c in cf})
+        table.to_csv(args.csv, index=False)
     if args.json:
         args.json.write_text(json.dumps(res.to_dict(), indent=2, default=float))
     if args.svg:

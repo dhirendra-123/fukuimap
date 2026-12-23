@@ -72,6 +72,21 @@ class FukuiResult:
     def available_kinds(self) -> list[str]:
         return [k for k in KIND_INFO if k in self.sites and self.sites[k].notna().any()]
 
+    def charge_frontier(self, lam: float) -> pd.DataFrame:
+        """Experimental charge + frontier scores (see benchmark/charge_frontier/RESULTS.md).
+
+        ``cf_minus = f⁻ − lam·q`` (electrophilic attack) and ``cf_plus = f⁺ + lam·q``
+        (nucleophilic attack), with q the condensed charge of the neutral molecule.
+        ``lam = 0`` gives the plain Fukui indices. No value of ``lam`` is validated
+        as better than plain Fukui on the benchmarks, so there is no default.
+        """
+        out = self.sites[["atom", "index", "q_N"]].copy()
+        if "f_minus" in self.sites:
+            out["cf_minus"] = self.sites["f_minus"] - lam * self.sites["q_N"]
+        if "f_plus" in self.sites:
+            out["cf_plus"] = self.sites["f_plus"] + lam * self.sites["q_N"]
+        return out
+
     def top(self, kind: Kind = "f_minus", n: int = 3, elements: list[str] | None = None,
             ascending: bool = False) -> pd.DataFrame:
         """The ``n`` highest-ranked sites for a descriptor (NaN rows dropped).

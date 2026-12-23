@@ -166,6 +166,23 @@ Same workflow and the same checks as ORCA, through one shared code path
   Gaussian 16 agrees with ORCA 6 to 0.0004 e per atom (Mulliken) and Q-Chem 5.4 agrees with
   ORCA 6 to 0.0036 e (Hirshfeld); `tests/test_gaussian_qchem.py`.
 
+### 2.5 Experimental: charge + frontier score (`--charge-frontier LAMBDA`)
+
+Plain Fukui indices miss charge-controlled selectivity: meta directors (nitrobenzene,
+benzaldehyde, benzonitrile), pyridine EAS and SNAr. The obvious fix, in the spirit of the
+Klopman–Salem picture, adds an electrostatic term built from the condensed charge q of the
+neutral molecule: s⁻ = f⁻ − λq for electrophilic attack and s⁺ = f⁺ + λq for nucleophilic attack.
+
+It was tested with a protocol fixed in advance (`benchmark/charge_frontier/analyse.py`): λ chosen
+by cross-validation on RegioSQM20's 525 EAS cases, then frozen and tested on the 31 textbook
+cases at xTB and DFT level. Result: +0.4 points on RegioSQM20 (not significant, McNemar
+p = 0.50); on the textbook set it fixes pyridine at DFT level but breaks benzofuran at xTB level.
+Trying every λ from 0 to 2 afterwards, none fixes the meta directors or the SNAr case at either
+level, and larger λ breaks cases plain Fukui gets right. So it is not the default. It remains
+available for your own systems (`FukuiResult.charge_frontier(lam)`, `--charge-frontier`), with no
+default λ because none is validated. The test points to σ-complex energies as the way forward
+for these reactions. Full results: `benchmark/charge_frontier/RESULTS.md`.
+
 ## 3. Interactive report
 
 `--html report.html` (and the web app) produce one self-contained HTML file (3Dmol.js 2.5.5,

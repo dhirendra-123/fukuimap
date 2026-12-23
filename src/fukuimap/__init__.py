@@ -23,7 +23,7 @@ from .report import render_report, save_report
 from .results import KIND_INFO, FukuiResult, build_result
 from .xtb import XTBError, XTBNotFoundError, find_xtb
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "KIND_INFO",
