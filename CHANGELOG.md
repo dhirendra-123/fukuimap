@@ -30,7 +30,7 @@
 - 84 tests (was 52), on Python 3.10 to 3.13.
 
 ### Changed
-- README compares FukuiMap with Multiwfn and ChemTools, and links live demo reports.
+- README compares FukuiMap with Multiwfn and ChemTools.
 - Roadmap: JOSS paper removed; PyPI release listed on its own.
 
 ## 0.2.0 (2026-11-29)

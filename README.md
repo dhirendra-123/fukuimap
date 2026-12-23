@@ -20,11 +20,6 @@ engines behind one interface:
 at DFT level, and a tested (and rejected) charge correction for the meta-director cases.
 See the [changelog](CHANGELOG.md).
 
-**Live demo reports** (open in your browser, rotate, click between f⁺, f⁻ and the dual descriptor):
-[indole · xTB](https://dhirendra-123.github.io/fukuimap/examples/demo/indole_xtb.html) ·
-[cyclohexenone · DFT with isosurfaces](https://dhirendra-123.github.io/fukuimap/examples/demo/cyclohexenone_dft.html) ·
-[divinylbenzene · ORCA outputs](https://dhirendra-123.github.io/fukuimap/examples/demo/divinylbenzene_orca.html)
-
 ![Interactive report](docs/report_overview.png)
 
 ![Display modes](docs/report_modes.png)
@@ -123,8 +118,9 @@ res.top("f_minus", 3)                                          # pandas DataFram
 fm.save_report(res, "report.html")
 ```
 
-The demo reports in [`examples/demo/`](examples/demo) are also live at the links at the top of
-this page; each is a single HTML file that works offline once downloaded.
+Example reports are in [`examples/demo/`](examples/demo): download one and open it in a browser
+to rotate the molecule and switch between f⁺, f⁻ and the dual descriptor. Each is a single HTML
+file that works offline.
 
 ## Validation
 
